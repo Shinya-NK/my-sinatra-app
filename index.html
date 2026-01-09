@@ -1,0 +1,1147 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>高校数学 問題解説プロンプト生成ツール</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&family=M+PLUS+Rounded+1c:wght@400;500;700&display=swap');
+
+        :root {
+            --primary: #2563eb;
+            --primary-light: #3b82f6;
+            --primary-dark: #1d4ed8;
+            --accent: #f59e0b;
+            --accent-light: #fbbf24;
+            --success: #10b981;
+            --error: #ef4444;
+            --bg-main: #f8fafc;
+            --bg-card: #ffffff;
+            --bg-input: #f1f5f9;
+            --text-main: #1e293b;
+            --text-secondary: #64748b;
+            --text-light: #94a3b8;
+            --border: #e2e8f0;
+            --shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
+            --shadow-lg: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);
+            --radius: 12px;
+            --radius-sm: 8px;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Noto Sans JP', 'M PLUS Rounded 1c', sans-serif;
+            background: var(--bg-main);
+            color: var(--text-main);
+            line-height: 1.7;
+            min-height: 100vh;
+        }
+
+        /* Header */
+        .header {
+            background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
+            color: white;
+            padding: 1.5rem 1rem;
+            text-align: center;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .header::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: radial-gradient(circle, rgba(255,255,255,0.1) 0%, transparent 60%);
+            animation: shimmer 15s infinite linear;
+        }
+
+        @keyframes shimmer {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .header h1 {
+            font-family: 'M PLUS Rounded 1c', sans-serif;
+            font-size: 1.5rem;
+            font-weight: 700;
+            position: relative;
+            z-index: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+            flex-wrap: wrap;
+        }
+
+        .header-icon {
+            font-size: 1.8rem;
+        }
+
+        .header p {
+            font-size: 0.9rem;
+            opacity: 0.9;
+            margin-top: 0.5rem;
+            position: relative;
+            z-index: 1;
+        }
+
+        /* Main Container */
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+            padding: 1rem;
+        }
+
+        /* Section Cards */
+        .section {
+            background: var(--bg-card);
+            border-radius: var(--radius);
+            padding: 1.25rem;
+            margin-bottom: 1rem;
+            box-shadow: var(--shadow);
+            border: 1px solid var(--border);
+        }
+
+        .section-title {
+            font-family: 'M PLUS Rounded 1c', sans-serif;
+            font-size: 1.1rem;
+            font-weight: 700;
+            color: var(--primary);
+            margin-bottom: 1rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            padding-bottom: 0.75rem;
+            border-bottom: 2px solid var(--bg-input);
+        }
+
+        .section-icon {
+            font-size: 1.3rem;
+        }
+
+        /* Form Elements */
+        label {
+            display: block;
+            font-weight: 500;
+            margin-bottom: 0.5rem;
+            color: var(--text-main);
+            font-size: 0.95rem;
+        }
+
+        .label-hint {
+            font-weight: 400;
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+            margin-left: 0.5rem;
+        }
+
+        textarea, select, input[type="text"] {
+            width: 100%;
+            padding: 0.875rem 1rem;
+            border: 2px solid var(--border);
+            border-radius: var(--radius-sm);
+            font-family: inherit;
+            font-size: 1rem;
+            background: var(--bg-input);
+            color: var(--text-main);
+            transition: all 0.2s ease;
+            resize: vertical;
+        }
+
+        textarea:focus, select:focus, input[type="text"]:focus {
+            outline: none;
+            border-color: var(--primary);
+            background: white;
+            box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+        }
+
+        textarea {
+            min-height: 120px;
+        }
+
+        textarea.large {
+            min-height: 180px;
+        }
+
+        select {
+            cursor: pointer;
+            appearance: none;
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke='%2364748b'%3E%3Cpath stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='M19 9l-7 7-7-7'%3E%3C/path%3E%3C/svg%3E");
+            background-repeat: no-repeat;
+            background-position: right 1rem center;
+            background-size: 1.25rem;
+            padding-right: 3rem;
+        }
+
+        /* Checkbox & Radio */
+        .checkbox-group, .radio-group {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.75rem;
+            margin-top: 0.5rem;
+        }
+
+        .checkbox-item, .radio-item {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            padding: 0.5rem 1rem;
+            background: var(--bg-input);
+            border-radius: var(--radius-sm);
+            cursor: pointer;
+            transition: all 0.2s ease;
+            border: 2px solid transparent;
+            user-select: none;
+        }
+
+        .checkbox-item:hover, .radio-item:hover {
+            background: #e2e8f0;
+        }
+
+        .checkbox-item:has(input:checked), .radio-item:has(input:checked) {
+            background: rgba(37, 99, 235, 0.1);
+            border-color: var(--primary);
+        }
+
+        .checkbox-item input, .radio-item input {
+            width: 1.1rem;
+            height: 1.1rem;
+            accent-color: var(--primary);
+            cursor: pointer;
+        }
+
+        .checkbox-item span, .radio-item span {
+            font-size: 0.95rem;
+        }
+
+        /* Toggle Switch */
+        .toggle-wrapper {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            padding: 1rem;
+            background: var(--bg-input);
+            border-radius: var(--radius-sm);
+            margin-bottom: 1rem;
+        }
+
+        .toggle {
+            position: relative;
+            width: 56px;
+            height: 30px;
+            flex-shrink: 0;
+        }
+
+        .toggle input {
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+
+        .toggle-slider {
+            position: absolute;
+            cursor: pointer;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: #cbd5e1;
+            transition: 0.3s;
+            border-radius: 30px;
+        }
+
+        .toggle-slider:before {
+            position: absolute;
+            content: "";
+            height: 24px;
+            width: 24px;
+            left: 3px;
+            bottom: 3px;
+            background-color: white;
+            transition: 0.3s;
+            border-radius: 50%;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+        }
+
+        .toggle input:checked + .toggle-slider {
+            background-color: var(--primary);
+        }
+
+        .toggle input:checked + .toggle-slider:before {
+            transform: translateX(26px);
+        }
+
+        .toggle-label {
+            font-weight: 500;
+            color: var(--text-main);
+        }
+
+        /* Image Upload */
+        .upload-area {
+            border: 2px dashed var(--border);
+            border-radius: var(--radius);
+            padding: 2rem;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            background: var(--bg-input);
+        }
+
+        .upload-area:hover {
+            border-color: var(--primary);
+            background: rgba(37, 99, 235, 0.05);
+        }
+
+        .upload-area.dragover {
+            border-color: var(--primary);
+            background: rgba(37, 99, 235, 0.1);
+        }
+
+        .upload-icon {
+            font-size: 3rem;
+            margin-bottom: 0.5rem;
+        }
+
+        .upload-text {
+            color: var(--text-secondary);
+            font-size: 0.95rem;
+        }
+
+        .upload-hint {
+            color: var(--text-light);
+            font-size: 0.85rem;
+            margin-top: 0.5rem;
+        }
+
+        #imageInput {
+            display: none;
+        }
+
+        /* Image Preview */
+        .image-previews {
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+            margin-top: 1rem;
+        }
+
+        .preview-item {
+            display: flex;
+            align-items: flex-start;
+            gap: 1rem;
+            padding: 1rem;
+            background: var(--bg-input);
+            border-radius: var(--radius-sm);
+            border: 1px solid var(--border);
+        }
+
+        .preview-thumb {
+            width: 120px;
+            height: 90px;
+            object-fit: cover;
+            border-radius: var(--radius-sm);
+            cursor: pointer;
+            transition: transform 0.2s ease;
+            border: 2px solid var(--border);
+        }
+
+        .preview-thumb:hover {
+            transform: scale(1.05);
+        }
+
+        .preview-info {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .preview-name {
+            font-weight: 500;
+            font-size: 0.9rem;
+            color: var(--text-main);
+            word-break: break-all;
+        }
+
+        .preview-number {
+            display: inline-block;
+            background: var(--primary);
+            color: white;
+            padding: 0.125rem 0.5rem;
+            border-radius: 4px;
+            font-size: 0.8rem;
+            font-weight: 700;
+            margin-right: 0.5rem;
+        }
+
+        .delete-btn {
+            background: var(--error);
+            color: white;
+            border: none;
+            padding: 0.5rem 0.75rem;
+            border-radius: var(--radius-sm);
+            cursor: pointer;
+            font-size: 0.85rem;
+            transition: all 0.2s ease;
+            flex-shrink: 0;
+        }
+
+        .delete-btn:hover {
+            background: #dc2626;
+            transform: scale(1.05);
+        }
+
+        /* Modal */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.9);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+            padding: 1rem;
+        }
+
+        .modal.active {
+            display: flex;
+        }
+
+        .modal img {
+            max-width: 100%;
+            max-height: 90vh;
+            object-fit: contain;
+            border-radius: var(--radius);
+        }
+
+        .modal-close {
+            position: absolute;
+            top: 1rem;
+            right: 1rem;
+            background: white;
+            border: none;
+            width: 44px;
+            height: 44px;
+            border-radius: 50%;
+            font-size: 1.5rem;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        /* Form Spacing */
+        .form-group {
+            margin-bottom: 1.25rem;
+        }
+
+        .form-group:last-child {
+            margin-bottom: 0;
+        }
+
+        /* Buttons */
+        .btn-group {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.75rem;
+            margin-bottom: 1rem;
+        }
+
+        .btn {
+            padding: 0.875rem 1.5rem;
+            border: none;
+            border-radius: var(--radius-sm);
+            font-family: inherit;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
+            color: white;
+            flex: 1;
+            justify-content: center;
+            min-width: 200px;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: var(--shadow-lg);
+        }
+
+        .btn-secondary {
+            background: var(--bg-input);
+            color: var(--text-main);
+            border: 2px solid var(--border);
+        }
+
+        .btn-secondary:hover {
+            background: #e2e8f0;
+        }
+
+        .btn-success {
+            background: var(--success);
+            color: white;
+        }
+
+        .btn-success:hover {
+            background: #059669;
+        }
+
+        /* Output Area */
+        .output-area {
+            background: #1e293b;
+            color: #e2e8f0;
+            padding: 1.25rem;
+            border-radius: var(--radius);
+            font-family: 'Noto Sans JP', monospace;
+            font-size: 0.95rem;
+            line-height: 1.8;
+            min-height: 200px;
+            max-height: 500px;
+            overflow-y: auto;
+            white-space: pre-wrap;
+            word-break: break-word;
+        }
+
+        .output-placeholder {
+            color: var(--text-light);
+            text-align: center;
+            padding: 3rem 1rem;
+        }
+
+        /* Toast */
+        .toast {
+            position: fixed;
+            bottom: 2rem;
+            left: 50%;
+            transform: translateX(-50%) translateY(100px);
+            background: var(--success);
+            color: white;
+            padding: 1rem 2rem;
+            border-radius: var(--radius);
+            font-weight: 500;
+            box-shadow: var(--shadow-lg);
+            z-index: 1001;
+            opacity: 0;
+            transition: all 0.3s ease;
+        }
+
+        .toast.show {
+            transform: translateX(-50%) translateY(0);
+            opacity: 1;
+        }
+
+        .toast.error {
+            background: var(--error);
+        }
+
+        /* Info Box */
+        .info-box {
+            background: rgba(37, 99, 235, 0.08);
+            border-left: 4px solid var(--primary);
+            padding: 1rem;
+            border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+            margin-bottom: 1rem;
+            font-size: 0.9rem;
+            color: var(--text-secondary);
+        }
+
+        .info-box strong {
+            color: var(--primary);
+        }
+
+        /* Footer */
+        .footer {
+            text-align: center;
+            padding: 1.5rem;
+            color: var(--text-light);
+            font-size: 0.85rem;
+        }
+
+        /* Disabled State */
+        .disabled {
+            opacity: 0.5;
+            pointer-events: none;
+        }
+
+        /* Responsive */
+        @media (max-width: 640px) {
+            .header h1 {
+                font-size: 1.25rem;
+            }
+
+            .section {
+                padding: 1rem;
+            }
+
+            .checkbox-group, .radio-group {
+                flex-direction: column;
+            }
+
+            .checkbox-item, .radio-item {
+                width: 100%;
+            }
+
+            .preview-item {
+                flex-direction: column;
+            }
+
+            .preview-thumb {
+                width: 100%;
+                height: auto;
+                max-height: 200px;
+            }
+
+            .btn-group {
+                flex-direction: column;
+            }
+
+            .btn {
+                width: 100%;
+                justify-content: center;
+            }
+        }
+    </style>
+</head>
+<body>
+    <header class="header">
+        <h1>
+            <span class="header-icon">📐</span>
+            高校数学 問題解説プロンプト生成ツール
+        </h1>
+        <p>AI（ChatGPT / Claude / Gemini）に貼り付けて使える解説プロンプトを自動生成</p>
+    </header>
+
+    <main class="container">
+        <!-- 画像入力セクション -->
+        <section class="section">
+            <h2 class="section-title">
+                <span class="section-icon">🖼️</span>
+                画像入力
+            </h2>
+
+            <div class="info-box">
+                <strong>💡 画像の使い方：</strong>
+                このツールでは画像解析（OCR）は行いません。生成したプロンプトと一緒に、AIチャットに画像を添付してください。AIが画像を読み取って解説します。
+            </div>
+
+            <div class="toggle-wrapper">
+                <label class="toggle">
+                    <input type="checkbox" id="useImage" checked>
+                    <span class="toggle-slider"></span>
+                </label>
+                <span class="toggle-label">画像を使用する（AIに画像を添付して問題を読み取らせる）</span>
+            </div>
+
+            <div id="imageSection">
+                <div class="upload-area" id="uploadArea">
+                    <div class="upload-icon">📷</div>
+                    <div class="upload-text">クリックまたはドラッグ＆ドロップで画像を追加</div>
+                    <div class="upload-hint">複数枚アップロード可能（PNG, JPG, GIF対応）</div>
+                </div>
+                <input type="file" id="imageInput" accept="image/*" multiple>
+
+                <div class="image-previews" id="imagePreviews"></div>
+
+                <div class="form-group" style="margin-top: 1rem;">
+                    <label for="imageNote">画像の補足情報<span class="label-hint">（任意：読み取りづらい部分や図形の条件など）</span></label>
+                    <textarea id="imageNote" placeholder="例：&#10;・問2の選択肢は (ア) 3 (イ) 5 (ウ) 7 です&#10;・図の△ABCで、∠A = 90° です&#10;・手書き部分が読みづらいかもしれません"></textarea>
+                </div>
+            </div>
+        </section>
+
+        <!-- テキスト入力セクション -->
+        <section class="section">
+            <h2 class="section-title">
+                <span class="section-icon">📝</span>
+                テキスト入力
+            </h2>
+
+            <div class="form-group">
+                <label for="problemText">問題文<span class="label-hint">（画像を使う場合は空でもOK）</span></label>
+                <textarea id="problemText" class="large" placeholder="例：&#10;次の二次方程式を解きなさい。&#10;x² - 5x + 6 = 0"></textarea>
+            </div>
+
+            <div class="form-group">
+                <label for="answerText">解答<span class="label-hint">（任意：答え合わせや別解確認用）</span></label>
+                <textarea id="answerText" placeholder="例：x = 2, 3"></textarea>
+            </div>
+        </section>
+
+        <!-- 設定セクション -->
+        <section class="section">
+            <h2 class="section-title">
+                <span class="section-icon">⚙️</span>
+                解説設定
+            </h2>
+
+            <div class="form-group">
+                <label for="unitSelect">単元</label>
+                <select id="unitSelect">
+                    <option value="">選択してください（任意）</option>
+                    <option value="数と式">数と式（展開・因数分解・方程式・不等式）</option>
+                    <option value="集合と命題">集合と命題</option>
+                    <option value="二次関数">二次関数</option>
+                    <option value="図形と計量（三角比）">図形と計量（三角比）</option>
+                    <option value="データの分析">データの分析</option>
+                    <option value="場合の数">場合の数</option>
+                    <option value="確率">確率</option>
+                    <option value="図形の性質（証明）">図形の性質（証明）</option>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label>解説の難易度</label>
+                <div class="radio-group">
+                    <label class="radio-item">
+                        <input type="radio" name="level" value="超やさしい" checked>
+                        <span>🌱 超やさしい（中学生にも分かる）</span>
+                    </label>
+                    <label class="radio-item">
+                        <input type="radio" name="level" value="標準">
+                        <span>📚 標準（高校基礎）</span>
+                    </label>
+                    <label class="radio-item">
+                        <input type="radio" name="level" value="受験向け">
+                        <span>🎯 受験向け（共通テスト基礎）</span>
+                    </label>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label>出力したい解説項目</label>
+                <div class="checkbox-group">
+                    <label class="checkbox-item">
+                        <input type="checkbox" name="options" value="ステップ解説" checked>
+                        <span>📖 ステップ解説</span>
+                    </label>
+                    <label class="checkbox-item">
+                        <input type="checkbox" name="options" value="重要ポイント" checked>
+                        <span>⭐ 重要ポイント</span>
+                    </label>
+                    <label class="checkbox-item">
+                        <input type="checkbox" name="options" value="よくある間違い">
+                        <span>⚠️ よくある間違い</span>
+                    </label>
+                    <label class="checkbox-item">
+                        <input type="checkbox" name="options" value="別解">
+                        <span>🔄 別解</span>
+                    </label>
+                    <label class="checkbox-item">
+                        <input type="checkbox" name="options" value="類題3問＋解答">
+                        <span>✏️ 類題3問＋解答</span>
+                    </label>
+                    <label class="checkbox-item">
+                        <input type="checkbox" name="options" value="板書風">
+                        <span>🖊️ 板書風（箇条書き短文）</span>
+                    </label>
+                </div>
+            </div>
+        </section>
+
+        <!-- 出力セクション -->
+        <section class="section">
+            <h2 class="section-title">
+                <span class="section-icon">✨</span>
+                生成されたプロンプト
+            </h2>
+
+            <div class="btn-group">
+                <button class="btn btn-primary" id="generateBtn">
+                    <span>🚀</span> プロンプト生成
+                </button>
+                <button class="btn btn-success" id="copyBtn">
+                    <span>📋</span> コピー
+                </button>
+                <button class="btn btn-secondary" id="clearBtn">
+                    <span>🗑️</span> クリア
+                </button>
+            </div>
+
+            <div class="output-area" id="outputArea">
+                <div class="output-placeholder">
+                    ここに生成されたプロンプトが表示されます。<br>
+                    「プロンプト生成」ボタンを押してください。
+                </div>
+            </div>
+        </section>
+
+        <!-- 使い方 -->
+        <section class="section">
+            <h2 class="section-title">
+                <span class="section-icon">📖</span>
+                使い方（3ステップ）
+            </h2>
+            <div style="padding: 0.5rem 0;">
+                <p style="margin-bottom: 1rem;"><strong>Step 1:</strong> 問題の画像をアップロード、または問題文をテキスト入力</p>
+                <p style="margin-bottom: 1rem;"><strong>Step 2:</strong> 単元・難易度・出力項目を選択して「プロンプト生成」をクリック</p>
+                <p><strong>Step 3:</strong> 生成されたプロンプトをコピーし、AIチャット（ChatGPT/Claude/Gemini）に貼り付け。<strong>画像を使う場合は、プロンプトと一緒に画像も添付</strong>してください。</p>
+            </div>
+        </section>
+    </main>
+
+    <footer class="footer">
+        高校数学 問題解説プロンプト生成ツール | オフラインで動作（AIへの接続なし）
+    </footer>
+
+    <!-- Modal -->
+    <div class="modal" id="imageModal">
+        <button class="modal-close" id="modalClose">✕</button>
+        <img id="modalImage" src="" alt="拡大画像">
+    </div>
+
+    <!-- Toast -->
+    <div class="toast" id="toast"></div>
+
+    <script>
+        // State
+        let uploadedImages = [];
+
+        // DOM Elements
+        const useImageCheckbox = document.getElementById('useImage');
+        const imageSection = document.getElementById('imageSection');
+        const uploadArea = document.getElementById('uploadArea');
+        const imageInput = document.getElementById('imageInput');
+        const imagePreviews = document.getElementById('imagePreviews');
+        const imageNote = document.getElementById('imageNote');
+        const problemText = document.getElementById('problemText');
+        const answerText = document.getElementById('answerText');
+        const unitSelect = document.getElementById('unitSelect');
+        const generateBtn = document.getElementById('generateBtn');
+        const copyBtn = document.getElementById('copyBtn');
+        const clearBtn = document.getElementById('clearBtn');
+        const outputArea = document.getElementById('outputArea');
+        const imageModal = document.getElementById('imageModal');
+        const modalImage = document.getElementById('modalImage');
+        const modalClose = document.getElementById('modalClose');
+        const toast = document.getElementById('toast');
+
+        // Initialize from localStorage
+        function loadSettings() {
+            const saved = localStorage.getItem('mathPromptSettings');
+            if (saved) {
+                try {
+                    const settings = JSON.parse(saved);
+                    
+                    if (settings.useImage !== undefined) {
+                        useImageCheckbox.checked = settings.useImage;
+                        toggleImageSection();
+                    }
+                    
+                    if (settings.unit) {
+                        unitSelect.value = settings.unit;
+                    }
+                    
+                    if (settings.level) {
+                        const radio = document.querySelector(`input[name="level"][value="${settings.level}"]`);
+                        if (radio) radio.checked = true;
+                    }
+                    
+                    if (settings.options) {
+                        document.querySelectorAll('input[name="options"]').forEach(cb => {
+                            cb.checked = settings.options.includes(cb.value);
+                        });
+                    }
+                } catch (e) {
+                    console.error('Failed to load settings:', e);
+                }
+            }
+        }
+
+        // Save to localStorage
+        function saveSettings() {
+            const settings = {
+                useImage: useImageCheckbox.checked,
+                unit: unitSelect.value,
+                level: document.querySelector('input[name="level"]:checked')?.value,
+                options: Array.from(document.querySelectorAll('input[name="options"]:checked')).map(cb => cb.value)
+            };
+            localStorage.setItem('mathPromptSettings', JSON.stringify(settings));
+        }
+
+        // Toggle image section
+        function toggleImageSection() {
+            if (useImageCheckbox.checked) {
+                imageSection.classList.remove('disabled');
+            } else {
+                imageSection.classList.add('disabled');
+            }
+        }
+
+        // Image upload handlers
+        uploadArea.addEventListener('click', () => imageInput.click());
+        
+        uploadArea.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            uploadArea.classList.add('dragover');
+        });
+
+        uploadArea.addEventListener('dragleave', () => {
+            uploadArea.classList.remove('dragover');
+        });
+
+        uploadArea.addEventListener('drop', (e) => {
+            e.preventDefault();
+            uploadArea.classList.remove('dragover');
+            handleFiles(e.dataTransfer.files);
+        });
+
+        imageInput.addEventListener('change', (e) => {
+            handleFiles(e.target.files);
+        });
+
+        function handleFiles(files) {
+            Array.from(files).forEach(file => {
+                if (file.type.startsWith('image/')) {
+                    const reader = new FileReader();
+                    reader.onload = (e) => {
+                        uploadedImages.push({
+                            name: file.name,
+                            dataUrl: e.target.result
+                        });
+                        renderPreviews();
+                    };
+                    reader.readAsDataURL(file);
+                }
+            });
+        }
+
+        function renderPreviews() {
+            imagePreviews.innerHTML = uploadedImages.map((img, index) => `
+                <div class="preview-item">
+                    <img src="${img.dataUrl}" alt="${img.name}" class="preview-thumb" onclick="openModal(${index})">
+                    <div class="preview-info">
+                        <span class="preview-number">画像${index + 1}</span>
+                        <span class="preview-name">${img.name}</span>
+                    </div>
+                    <button class="delete-btn" onclick="deleteImage(${index})">削除</button>
+                </div>
+            `).join('');
+        }
+
+        window.deleteImage = function(index) {
+            uploadedImages.splice(index, 1);
+            renderPreviews();
+        };
+
+        window.openModal = function(index) {
+            modalImage.src = uploadedImages[index].dataUrl;
+            imageModal.classList.add('active');
+        };
+
+        modalClose.addEventListener('click', () => {
+            imageModal.classList.remove('active');
+        });
+
+        imageModal.addEventListener('click', (e) => {
+            if (e.target === imageModal) {
+                imageModal.classList.remove('active');
+            }
+        });
+
+        // Show toast
+        function showToast(message, isError = false) {
+            toast.textContent = message;
+            toast.classList.toggle('error', isError);
+            toast.classList.add('show');
+            setTimeout(() => toast.classList.remove('show'), 3000);
+        }
+
+        // Generate prompt
+        generateBtn.addEventListener('click', () => {
+            const useImage = useImageCheckbox.checked;
+            const problem = problemText.value.trim();
+            const answer = answerText.value.trim();
+            const note = imageNote.value.trim();
+            const unit = unitSelect.value;
+            const level = document.querySelector('input[name="level"]:checked')?.value || '標準';
+            const options = Array.from(document.querySelectorAll('input[name="options"]:checked')).map(cb => cb.value);
+
+            // Validation
+            if (!useImage && !problem && uploadedImages.length === 0) {
+                showToast('問題文を入力するか、画像を使用してください', true);
+                return;
+            }
+
+            if (useImage && uploadedImages.length === 0 && !problem) {
+                showToast('画像をアップロードするか、問題文を入力してください', true);
+                return;
+            }
+
+            // Build prompt
+            let prompt = '';
+
+            // Header based on image usage
+            if (useImage && uploadedImages.length > 0) {
+                prompt += `【指示】\n`;
+                if (uploadedImages.length === 1) {
+                    prompt += `添付の画像にある高校数学の問題を読み取り、解説してください。\n`;
+                } else {
+                    prompt += `添付の${uploadedImages.length}枚の画像（画像1, 画像2${uploadedImages.length > 2 ? '...' : ''}の順）にある高校数学の問題を読み取り、解説してください。\n`;
+                }
+                prompt += `画像から読み取れない部分や不明確な箇所があれば、勝手に仮定せず「確認質問（最大3つ）」を先に出してください。\n`;
+                prompt += `図が必要な場合は、どんな図を書けばいいかを文章で指示してください。\n\n`;
+            } else {
+                prompt += `【指示】\n`;
+                prompt += `以下の高校数学の問題を解説してください。\n`;
+                prompt += `入力が不足している場合は、勝手に仮定せず「確認質問（最大3つ）」を先に出してください。ただし、推測で進められる場合は質問を出さずに解説を開始してください。\n`;
+                prompt += `図が必要な場合は、どんな図を書けばいいかを文章で指示してください。\n\n`;
+            }
+
+            // Problem text
+            if (problem) {
+                prompt += `【問題文】\n${problem}\n\n`;
+            }
+
+            // Image notes
+            if (useImage && note) {
+                prompt += `【画像の補足情報】\n${note}\n\n`;
+            }
+
+            // Answer
+            if (answer) {
+                prompt += `【解答（参考）】\n${answer}\n\n`;
+            }
+
+            // Unit
+            if (unit) {
+                prompt += `【単元】\n${unit}\n\n`;
+            }
+
+            // Explanation requirements
+            prompt += `【解説の要件】\n`;
+            
+            // Level settings
+            const levelDescriptions = {
+                '超やさしい': '中学生にも理解できるレベルで、専門用語は必ず説明を添えてください。「なぜそうするのか」を徹底的に言語化し、一切省略しないでください。',
+                '標準': '高校基礎レベルで、数学が苦手な生徒でも理解できるように「なぜそうするのか」を丁寧に説明してください。',
+                '受験向け': '共通テスト基礎レベルで、効率的な解法と重要な考え方を押さえつつ、途中式は省略しないでください。'
+            };
+            prompt += `・難易度：${level}（${levelDescriptions[level]}）\n`;
+            prompt += `・先生が生徒に説明するような丁寧な口調で解説してください。\n`;
+            prompt += `・途中式を省略せず、必要な計算は丁寧に書いてください。\n`;
+            
+            if (unit) {
+                prompt += `・「${unit}」の単元に合った典型的な解法パターンを意識して説明してください。\n`;
+                if (unit.includes('証明')) {
+                    prompt += `・証明問題では「仮定→使う定理/性質→結論」の流れを明確にしてください。\n`;
+                }
+            }
+            prompt += `\n`;
+
+            // Output items
+            if (options.length > 0) {
+                prompt += `【出力項目】\n`;
+                prompt += `以下の項目を含めて解説してください：\n`;
+                options.forEach(opt => {
+                    if (opt === 'ステップ解説') {
+                        prompt += `・ステップ解説：解答の手順を順番に説明\n`;
+                    } else if (opt === '重要ポイント') {
+                        prompt += `・重要ポイント：この問題で押さえるべき考え方や公式\n`;
+                    } else if (opt === 'よくある間違い') {
+                        prompt += `・よくある間違い：生徒が陥りやすいミスとその回避法\n`;
+                    } else if (opt === '別解') {
+                        prompt += `・別解：他の解き方があれば紹介\n`;
+                    } else if (opt === '類題3問＋解答') {
+                        prompt += `・類題3問：同じ単元・同程度の難易度の練習問題を3問作成し、それぞれの解答も提示\n`;
+                    } else if (opt === '板書風') {
+                        prompt += `・板書風形式：短文・箇条書き中心で、黒板に書くようなシンプルな形式で提示\n`;
+                    }
+                });
+                prompt += `\n`;
+            }
+
+            // Footer
+            prompt += `【最後に必ず含めるもの】\n`;
+            prompt += `・まとめ（3行以内）：この問題のポイントを簡潔に\n`;
+            prompt += `・理解チェック質問（3問）：生徒が理解できたか確認するための質問\n`;
+
+            // Display
+            outputArea.innerHTML = '';
+            outputArea.textContent = prompt;
+
+            // Save settings
+            saveSettings();
+
+            showToast('プロンプトを生成しました！');
+        });
+
+        // Copy button
+        copyBtn.addEventListener('click', async () => {
+            const text = outputArea.textContent;
+            if (!text || text.includes('ここに生成されたプロンプト')) {
+                showToast('まずプロンプトを生成してください', true);
+                return;
+            }
+
+            try {
+                await navigator.clipboard.writeText(text);
+                showToast('📋 コピーしました！AIチャットに貼り付けてください');
+            } catch (err) {
+                // Fallback
+                const textarea = document.createElement('textarea');
+                textarea.value = text;
+                document.body.appendChild(textarea);
+                textarea.select();
+                document.execCommand('copy');
+                document.body.removeChild(textarea);
+                showToast('📋 コピーしました！');
+            }
+        });
+
+        // Clear button
+        clearBtn.addEventListener('click', () => {
+            if (confirm('すべての入力をクリアしますか？')) {
+                uploadedImages = [];
+                renderPreviews();
+                imageNote.value = '';
+                problemText.value = '';
+                answerText.value = '';
+                unitSelect.value = '';
+                document.querySelector('input[name="level"][value="超やさしい"]').checked = true;
+                document.querySelectorAll('input[name="options"]').forEach((cb, i) => {
+                    cb.checked = i < 2; // First two checked by default
+                });
+                outputArea.innerHTML = `<div class="output-placeholder">
+                    ここに生成されたプロンプトが表示されます。<br>
+                    「プロンプト生成」ボタンを押してください。
+                </div>`;
+                showToast('クリアしました');
+            }
+        });
+
+        // Event listeners for settings save
+        useImageCheckbox.addEventListener('change', () => {
+            toggleImageSection();
+            saveSettings();
+        });
+
+        unitSelect.addEventListener('change', saveSettings);
+        document.querySelectorAll('input[name="level"]').forEach(radio => {
+            radio.addEventListener('change', saveSettings);
+        });
+        document.querySelectorAll('input[name="options"]').forEach(cb => {
+            cb.addEventListener('change', saveSettings);
+        });
+
+        // Initialize
+        loadSettings();
+        toggleImageSection();
+    </script>
+</body>
+</html>
